@@ -394,7 +394,14 @@ def delete(filename: str) -> None:
 
 
 @app.command()
-def ls(location: str = "global") -> None:
+def ls(
+    location: str = "global",
+    relative: bool = typer.Option(
+        False,
+        "--relative",
+        help="Hide the configured S3 prefix for comparison. Use full keys for other commands.",
+    ),
+) -> None:
     """List local files, S3 objects, or both (global)."""
     if location not in ("global", "local", "s3"):
         raise typer.BadParameter("Choose local, s3, or global", param_hint="--location")
@@ -422,7 +429,7 @@ def ls(location: str = "global") -> None:
         if prefix and not prefix.endswith("/"):
             prefix += "/"
         for key in s3_keys:
-            name = key.removeprefix(prefix)
+            name = key.removeprefix(prefix) if relative else key
             if name and name.rsplit("/", 1)[-1] != ".DS_Store":
                 echo(name)
 

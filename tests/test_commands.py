@@ -71,6 +71,27 @@ def test_delete(mocker: Any) -> None:
     assert result.exit_code == 0
 
 
+def test_ls_preserves_distinct_s3_keys_by_default(
+    runner: CliRunner, mocker: Any
+) -> None:
+    aws = mocker.patch("mgmt.app.aws")
+    aws.object_prefix = "media/archive"
+    aws.get_files.return_value = (
+        [],
+        ["media/archive/trip/one.mp4", "trip/one.mp4", "media/archive/.DS_Store"],
+    )
+
+    result = runner.invoke(app, ["ls"])
+
+    assert result.exit_code == 0
+    assert result.stdout.splitlines() == [
+        "--- local ---",
+        "--- cloud ---",
+        "media/archive/trip/one.mp4",
+        "trip/one.mp4",
+    ]
+
+
 def test_ls_shows_relative_cloud_keys_and_hides_metadata(
     runner: CliRunner, mocker: Any
 ) -> None:
@@ -87,7 +108,7 @@ def test_ls_shows_relative_cloud_keys_and_hides_metadata(
         ],
     )
 
-    result = runner.invoke(app, ["ls"])
+    result = runner.invoke(app, ["ls", "--relative"])
 
     assert result.exit_code == 0
     aws.get_files.assert_called_once_with(location="global")
@@ -121,7 +142,7 @@ def test_ls_single_location(
     aws.object_prefix = prefix
     aws.get_files.return_value = [".DS_Store", "media/example.mp4", ".DS_Store.bak"]
 
-    result = runner.invoke(app, ["ls", "--location", location])
+    result = runner.invoke(app, ["ls", "--location", location, "--relative"])
 
     assert result.exit_code == 0
     aws.get_files.assert_called_once_with(location=location)
